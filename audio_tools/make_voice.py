@@ -69,7 +69,8 @@ def kokoro(text, voice, speed, out_dir):
     import numpy as np
     import soundfile as sf
     from kokoro_onnx import Kokoro
-    kokoro_download()
+    if not kokoro_ready():
+        raise RuntimeError("Kokoro is not prepared; approve setup_check.py --kokoro first")
     tts = Kokoro(os.path.join(KOKORO_DIR, "kokoro-v1.0.onnx"), os.path.join(KOKORO_DIR, "voices-v1.0.bin"))
     samples, sr = tts.create(text, voice=voice, speed=float(speed), lang="en-us")
     path = os.path.join(out_dir, "vo_raw.wav")
@@ -109,7 +110,7 @@ def make(clip, provider=None, voice=None, speed=None):
     for old in ("vo_raw.mp3", "vo_raw.wav"):
         if os.path.exists(os.path.join(out_dir, old)):
             os.remove(os.path.join(out_dir, old))
-    order = [provider] + [p for p in ("edge", "kokoro") if p != provider]
+    order = [provider]  # Never transmit narration to an unselected provider.
     for i, p in enumerate(order):
         v = (voice or cfg.get(p + "_voice")) if i == 0 else cfg.get(p + "_voice")
         v = (v or DEFAULT_VOICE[p]).split(" ")[0]
@@ -117,7 +118,7 @@ def make(clip, provider=None, voice=None, speed=None):
             path = PROVIDERS[p](text, v, speed, out_dir)
             print("voice made with %s (%s) -> %s" % (p, v, path))
             return path
-        except Exception as e:  # noqa: BLE001  (try the next free one)
+        except Exception as e:  # noqa: BLE001  (report failure without switching providers)
             print("the %s voice did not work: %s" % (p, e))
     sys.exit("No voice could be made. Check your internet, or record yourself and save it as "
              + os.path.join(out_dir, "vo_raw.mp3"))

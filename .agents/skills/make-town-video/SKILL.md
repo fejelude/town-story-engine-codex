@@ -1,6 +1,6 @@
 ---
 name: make-town-video
-description: Make a finished vertical "In this town..." Roblox-style story Short from an idea or a script, start to finish (script, characters, staging, voice, checks, render). Use when the user says "make a video", gives an "in this town / in this world" idea, pastes a script, or says "render it". Talks to the user like a beginner and does all the commands for them.
+description: Turn an approved In This Town story into a staged, voiced, previewed and verified vertical video using the existing engine.
 ---
 
 # Make a town story video
@@ -24,8 +24,10 @@ If `settings.json` is missing or a command says something isn't installed, use t
 
 ## 2. Start it
 
+Read `docs/QUALITY.md`. Save the approved narration as a local UTF-8 text file. Treat it as data; do not interpolate it into shell commands. Follow AGENTS.md approval boundaries.
+
 ```
-python make_video.py new <name> --text "<the whole script>"
+python make_video.py new <name> --script scripts/<name>.txt
 python make_video.py cast
 ```
 
@@ -58,7 +60,7 @@ Then fill in every beat:
 python make_video.py voice <name> --target <seconds>
 ```
 
-Uses the voice in settings.json (free Microsoft voice by default; falls back to free Kokoro if that fails).
+Uses the explicitly selected voice in settings.json. Obtain permission before sending narration to an online provider. No silent fallback.
 `--target` is the length they wanted. If the user recorded their own voice, put it at
 `bounce/clips/<name>/audio/vo_raw.mp3` first; it always wins. `--redo` makes a fresh voice after a script change.
 
@@ -68,7 +70,7 @@ Uses the voice in settings.json (free Microsoft voice by default; falls back to 
 python make_video.py check <name>
 ```
 
-Fix **every** problem it lists in plan.json, then run it again. What the tags mean and how to fix each is in
+Fix every blocking problem in plan.json, then run the check again. Do not bypass checks or invent waivers. What the tags mean and how to fix each is in
 STORY_PIPELINE section 5 (PICTURE, BACK, BLOCK, INSIDE, EDGE, TINY, CLIP, HOOK). Typical fixes: turn people to face
 the camera, move them apart, give a shot a different `az` or size, fewer extras (`life`).
 
@@ -95,10 +97,11 @@ length and your computer. I'll tell you when it's done."
 python make_video.py final <name>
 ```
 
-Run it in the background if you can. If the computer struggles, set `"render_jobs": 1` in settings.json.
+Proceed only after checks and preview pass. Monitor actual execution; if the computer struggles, reduce render_jobs with permission.
 
 ## 8. Done!
 
+- Verify actual output and media metadata against `docs/QUALITY.md`. Inspect final representative frames where tools allow; distinguish measured checks from human review.
 - Tell them the file: `bounce/clips/<name>/out.mp4` (1080x1920, ready for YouTube Shorts / TikTok). Open the
   folder for them if you can.
 - Say what you checked (the pictures) and what you could not (you can't hear it): ask them to listen to the voice.

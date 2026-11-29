@@ -44,7 +44,11 @@ FPS, SEGMENTS, frames_of, build = plan_story.load(os.path.dirname(os.path.abspat
 
 
 def clip_dir(name):
-    return os.path.join(CLIPS, name)
+    from safe_paths import clip_dir as validated_clip_dir
+    try:
+        return validated_clip_dir(name)
+    except ValueError as exc:
+        sys.exit(str(exc))
 
 
 def cmd_new(a):
@@ -99,11 +103,11 @@ def cmd_dub(a):
 
 
 def _story(d):
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("story_" + os.path.basename(d), os.path.join(d, "story.py"))
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    return m
+    from types import SimpleNamespace
+    sys.path.insert(0, os.path.join(B, "tools"))
+    import plan_story
+    fps, segments, frames_of, build = plan_story.load(d)
+    return SimpleNamespace(FPS=fps, SEGMENTS=segments, frames_of=frames_of, build=build)
 
 
 def _prop_xyz(path, t):
@@ -185,6 +189,7 @@ def cmd_check(a):
             print("    - " + m)
         bad += len(msgs)
     print("\n%d problem(s)" % bad)
+    return bad
 
 
 def _render(a, extra):
@@ -255,7 +260,8 @@ def main():
     elif a.cmd == "voice":
         cmd_voice(a)
     elif a.cmd == "check":
-        cmd_check(a)
+        if cmd_check(a):
+            sys.exit(1)
     elif a.cmd == "preview":
         _render(a, ["--res", "540x960", "--samples", "8", "--jobs", "4"])
         subprocess.run([sys.executable, os.path.join(B, "tools", "frame_qc.py"), clip_dir(a.name)])

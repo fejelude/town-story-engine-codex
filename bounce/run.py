@@ -51,6 +51,7 @@ def load_scene(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("scene")
+    ap.add_argument("--plan", action="store_true", help="load a JSON clip using the trusted plan engine")
     ap.add_argument("--fps", type=int, default=24)
     ap.add_argument("--res", default="540x960")
     ap.add_argument("--samples", type=int, default=12)
@@ -64,7 +65,13 @@ def main():
     ap.add_argument("--look", default=None, help="look preset override: day | night | interior")
     args = ap.parse_args()
 
-    sc = load_scene(args.scene)
+    if args.plan:
+        import plan_story
+        _, _, _, build = plan_story.load(os.path.abspath(args.scene))
+        sc = build()
+    else:
+        # Developer-only entry point for trusted, reviewed Python scenes.
+        sc = load_scene(args.scene)
     out = args.out or os.path.join(HERE, "out", sc.name)
     os.makedirs(out, exist_ok=True)
     data = sc.bake(args.fps)
@@ -89,7 +96,7 @@ def main():
     if args.look:
         cmd += ["--look", args.look]
     r = subprocess.run(cmd, capture_output=True, text=True)
-    if "RENDERED" not in r.stdout:
+    if r.returncode != 0 or "RENDERED" not in r.stdout:
         print(r.stdout[-4000:])
         print(r.stderr[-4000:])
         sys.exit("render failed")

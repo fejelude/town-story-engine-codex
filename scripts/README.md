@@ -1,1 +1,1 @@
-Scripts you write (or Claude writes) are saved here.
+Scripts you write (or Codex writes) are saved here.

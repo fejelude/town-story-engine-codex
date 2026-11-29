@@ -1,6 +1,6 @@
 # Characters
 
-The easiest way: **tell Claude who you want** ("make a gym coach with a beard and a red shirt"). It runs everything
+The easiest way: **tell Codex who you want** ("make a gym coach with a beard and a red shirt"). It runs everything
 below for you. This page is for when you're curious, or want to use your own Roblox clothes.
 
 **33 characters come ready to use.** See them all in `assets/cast_lineup.jpg`, or list them:
@@ -56,9 +56,8 @@ your password, it can only do what you allow, and you can delete it any time.
 3. Name it `town-story-engine`.
 4. Under **Access Permissions**, open **Select API System**, pick **legacy-asset**, click **Add API System**, then
    in **Select Operations** tick **manage**.
-5. Under **Security**, in **Accepted IP Addresses**, add `0.0.0.0/0` (means "from any computer"; or your own IP
-   if you know it).
-6. Pick an expiration date if you like, then click **Save & Generate Key**.
+5. Under **Security**, in **Accepted IP Addresses**, restrict access to your approved public IP address; do not allow all IP addresses.
+6. Choose a short expiration date, then click **Save & Generate Key**.
 7. Click **Copy Key to Clipboard**. (You only see it once.)
 8. Open the file **`keys.env`** in this folder (with Notepad), paste it after `ROBLOX_API_KEY=` so the line looks
    like `ROBLOX_API_KEY=abc123...`, and save. **Don't paste it into a chat.**

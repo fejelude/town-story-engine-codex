@@ -3,14 +3,14 @@
     python bounce/tools/story_render.py <clip_dir> [--res 540x960] [--samples 12] [--quality preview|final]
                                         [--segs 0,3,5] [--only-post]
 
-<clip_dir>/story.py defines SEGMENTS and build(index); timings.json holds word times; audio/vo.wav the voice.
+The trusted plan_story loader reads <clip_dir>/plan.json; timings.json holds word times; audio/vo.wav the voice.
 Steps: each segment -> run.py (frames in <clip>/segs/<i>/frames) -> joined into <clip>/frames (absolute numbering)
 -> word captions (1-2 words, just below the middle) -> sfx.json from the segments' "sfx" effects + impacts
 -> audio mix (audio_tools/mix.py) -> <clip>/out.mp4.
 """
 import argparse
 import glob
-import importlib.util
+from types import SimpleNamespace
 import json
 import os
 import shutil
@@ -37,9 +37,9 @@ ap.add_argument("--music-db", default="21", help="music bed level under the voic
 args = ap.parse_args()
 clip = os.path.abspath(args.clip)
 
-spec = importlib.util.spec_from_file_location("story", os.path.join(clip, "story.py"))
-story = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(story)
+import plan_story
+fps, segments, frames_of, build = plan_story.load(clip)
+story = SimpleNamespace(FPS=fps, SEGMENTS=segments, frames_of=frames_of, build=build)
 FPS = story.FPS
 segs = list(range(len(story.SEGMENTS))) if not args.segs else [int(s) for s in args.segs.split(",")]
 
@@ -49,13 +49,13 @@ if not args.only_post:
 
     def render_seg(i):
         out = os.path.join(clip, "segs", str(i))
-        cmd = [sys.executable, os.path.join(B, "run.py"), os.path.join(clip, "story.py"), "--fps", str(FPS),
+        cmd = [sys.executable, os.path.join(B, "run.py"), clip, "--plan", "--fps", str(FPS),
                "--res", args.res, "--samples", str(args.samples), "--sheet-only", "--out", out]
         if args.quality:
             cmd += ["--quality", args.quality]
         env = dict(os.environ, SEG=str(i))
         r = subprocess.run(cmd, env=env, capture_output=True, text=True)
-        ok = "done ->" in r.stdout
+        ok = r.returncode == 0 and "done ->" in r.stdout
         print("segment %d %s %s" % (i, story.SEGMENTS[i][0], "ok" if ok else "FAILED"), flush=True)
         if not ok:
             print(r.stdout[-2000:], r.stderr[-2000:], flush=True)

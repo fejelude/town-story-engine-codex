@@ -1,6 +1,6 @@
 """Checks that everything this project needs is on your computer, and fixes what it can.
 
-    python setup_check.py           look only, change nothing
+    python setup_check.py           diagnostics only (no intentional installs or initialization)
     python setup_check.py --fix     also install what is missing (Python packages, FFmpeg, Blender)
     python setup_check.py --kokoro  also set up the free offline voice (Kokoro, ~340 MB download)
 
@@ -69,9 +69,11 @@ def check_packages(fix):
             importlib.import_module(mod)
         except Exception:
             missing.append((mod, pip, why))
+    if missing and fix and sys.prefix == sys.base_prefix:
+        note("Create and use a project virtual environment before installing Python packages.")
+        fix = False
     if missing and fix:
         print("  installing Python packages: " + ", ".join(p for _, p, _ in missing))
-        run([sys.executable, "-m", "pip", "install", "--upgrade", "pip"], capture_output=True)
         run([sys.executable, "-m", "pip", "install"] + [p for _, p, _ in missing])
         importlib.invalidate_caches()
         missing = [m for m in missing if not _importable(m[0])]
@@ -99,12 +101,12 @@ def check_ffmpeg(fix):
         elif MAC and shutil.which("brew"):
             run(["brew", "install", "ffmpeg"])
         elif shutil.which("apt-get"):
-            run(["sudo", "apt-get", "install", "-y", "ffmpeg"])
+            note("Ask your device administrator to install FFmpeg using the system package manager.")
         if shutil.which("ffmpeg"):
             return ok("FFmpeg installed")
         if WIN:
             return bad("FFmpeg was installed but this window can't see it yet",
-                       "Close this terminal (and Claude), open it again, and run the check again.")
+                       "Close this terminal (and Codex), open it again, and run the check again.")
     how = ("Run:  winget install Gyan.FFmpeg   (then close and reopen the terminal)" if WIN else
            "Run:  brew install ffmpeg" if MAC else "Run:  sudo apt-get install ffmpeg")
     bad("FFmpeg (puts the video and sound together)", how)
@@ -138,7 +140,7 @@ def check_blender(fix):
     ok("Blender %s" % ver)
 
 
-def check_voice(kokoro):
+def check_voice(kokoro, install=False):
     import settings
     cfg = settings.load()["voice"]
     p = cfg.get("provider", "edge")
@@ -153,14 +155,20 @@ def check_voice(kokoro):
     else:
         ok("Voice: free Microsoft voice (%s)" % cfg.get("edge_voice"))
     if kokoro:
-        if not _importable("kokoro_onnx"):
+        if install and sys.prefix == sys.base_prefix:
+            return bad("Kokoro setup requires a virtual environment", "Use the project virtual environment, then retry --kokoro.")
+        if install and not _importable("kokoro_onnx"):
             run([sys.executable, "-m", "pip", "install", "kokoro-onnx"])
             importlib.invalidate_caches()
         if _importable("kokoro_onnx"):
             sys.path.insert(0, os.path.join(ROOT, "audio_tools"))
             import make_voice
-            make_voice.kokoro_download()
-            ok("Offline voice (Kokoro) ready")
+            if install:
+                make_voice.kokoro_download()
+            if make_voice.kokoro_ready():
+                ok("Offline voice (Kokoro) ready")
+            else:
+                bad("Kokoro model is not prepared", "After approving the download, run python setup_check.py --kokoro.")
         else:
             bad("Offline voice (Kokoro) would not install on this Python",
                 "Use the free Microsoft voice instead (the default), or install Python 3.12.")
@@ -190,16 +198,18 @@ def make_personal_files():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fix", action="store_true")
+    ap.add_argument("--init", action="store_true", help="create local settings and key templates if missing")
     ap.add_argument("--kokoro", action="store_true")
     a = ap.parse_args()
     print("\nChecking your computer for the Town Story Engine...\n")
-    make_personal_files()
+    if a.init:
+        make_personal_files()
     check_python()
     check_packages(a.fix)
     check_ffmpeg(a.fix)
     check_blender(a.fix)
     if not any("package" in p for p in problems):
-        check_voice(a.kokoro)
+        check_voice(a.kokoro, install=a.kokoro)
     check_extras()
     print()
     if problems:

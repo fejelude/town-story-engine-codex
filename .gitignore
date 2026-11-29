@@ -11,3 +11,11 @@ cast_lineup.png
 
 # your own recording notes
 FILMING_NOTES.md
+
+# Local environments and credentials
+.venv/
+.env
+.env.*
+!.env.example
+keys.local.env
+.pytest_cache/

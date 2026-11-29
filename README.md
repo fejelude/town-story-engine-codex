@@ -1,105 +1,42 @@
-# Town Story Engine
+# Town Story Engine for Codex
 
-Make **"In this town..."** story videos: the vertical Roblox-style Shorts where a weird rule runs a whole town.
-Blocky characters in real Roblox clothing, bouncy animation, a narrator, one-word captions, fast cuts. You
-describe the idea; **Claude writes it, stages it, voices it and renders it** on your own computer.
+Create original "In this town..." vertical Roblox-style stories with OpenAI Codex: expressive animation, readable staging, narration, captions, sound and cinematic shots. Codex plans and checks the work; Python, Blender and FFmpeg produce the video locally. This community fork is not affiliated with OpenAI or Roblox.
 
-![The 33 characters that come with it](assets/cast_lineup.jpg)
+## Get started
 
-**Cost:** everything is free except Claude. You need a **Claude Pro plan** (or higher) to use Claude Code. Voices,
-music, Blender and all the tools are free.
+1. Clone or download this repository: https://github.com/fejelude/town-story-engine-codex.
+2. Open its root (containing AGENTS.md) in a local Codex desktop or CLI session. See [official Codex documentation](https://developers.openai.com/codex) for platform setup.
+3. Ask `$setup` to check the project. Review individual installation and network permission requests.
+4. Ask `$town-story-scripts` for ideas, `$make-town-video` to produce an approved story, or `$new-character` to customize the cast.
 
----
+The four repo-local skills live under .agents/skills/. Keep the whole repository, including assets; skill files alone are not the rendering engine. If skills are not discovered, reopen the project or start a new session. See [TUTORIAL.md](TUTORIAL.md).
 
-## Start here (about 15 minutes, no coding)
+## Requirements and output
 
-New to all of this? **[TUTORIAL.md](TUTORIAL.md)** walks through every click, with what you'll see at each step.
+Python 3.10+, Blender (4.2+ recommended), FFmpeg, sufficient disk space and a local Python virtual environment. Remote environments may lack rendering tools. Codex access depends on your account; a separate OpenAI API key is not required by this engine in a normal authenticated Codex session.
 
-### 1. Get Claude
+Final video: bounce/clips/<name>/out.mp4 (1080x1920). Bundled characters, props, locations, staging checks and contact sheets are included. [Quality rubric](docs/QUALITY.md) explains how to review and improve each output.
 
-1. Get a Claude plan at **https://claude.ai** (Pro or higher includes Claude Code).
-2. Install the **Claude desktop app**: **https://claude.ai/download**, and sign in.
+Select a voice explicitly: Edge TTS sends narration online; Kokoro runs locally after approved model preparation; ElevenLabs is optional and sends narration to its API, potentially incurring charges. A local recording is also supported. See [SECURITY.md](SECURITY.md).
 
-### 2. Get this folder
+## Commands
 
-1. On this GitHub page, click the green **Code** button, then **Download ZIP**.
-2. Open your Downloads, right-click the ZIP, click **Extract All**, and put it somewhere easy, like your Desktop.
+Use the project virtual environment. Review each install before running it.
 
-### 3. Open it in Claude
-
-1. In the Claude app, click **Code** (top left).
-2. Choose this folder (the one with `README.md` in it) as your project folder.
-3. Type: **`set me up`** and press Enter.
-
-Claude checks your computer and installs what's missing: Python packages, FFmpeg (glues picture and sound
-together) and **Blender** (the free 3D program that draws the video). It explains each step and tells you if you
-need to click anything. Then it makes a short **test video** so you know it all works.
-
-### 4. Make videos
-
-Just talk to Claude:
-
-- *"Make a video: in this town, every time you lie, your nose grows."*
-- *"Give me 3 video ideas."*
-- *"Here's my script: ..."* (it uses your words exactly)
-- *"Make a new character: a gym coach with a beard."*
-
-Your finished video appears at `bounce/clips/<name>/out.mp4` (1080x1920, ready for Shorts / TikTok / Reels).
-
----
-
-## Free vs paid options
-
-| part | free option (default) | other options |
-|---|---|---|
-| the brain (script, staging) | (needs Claude Pro) | Claude API key also works in Claude Code |
-| voice | **Microsoft voices** via edge-tts: free, no account | **Kokoro**: free, offline, runs on your PC · **ElevenLabs**: best quality, free plan ~10 min/month, then paid |
-| music | a soft background bed is made for you | drop any instrumental in `audio/music.mp3` (free: YouTube Audio Library, pixabay.com/music) |
-| drawing the video | **Blender** (free) | |
-| characters | 33 included; mix and match into new ones | any Roblox item with a free Roblox API key ([CHARACTERS.md](CHARACTERS.md)) |
-
-Change the voice in `settings.json` (Claude can do it for you: *"use a girl's voice"*, *"switch to Kokoro"*).
-Keys you add (ElevenLabs, Roblox) go in `keys.env`, which never leaves your computer.
-
-**This project never asks for your Roblox password or browser cookie.** If any tool asks for your `.ROBLOSECURITY`
-cookie, don't give it: that's how accounts get stolen.
-
-## What your computer needs
-
-- Windows 10/11 or a Mac (Linux works too). Tested on Windows 11.
-- About 3 GB free space (Blender + this folder + renders).
-- Any normal computer works; a graphics card makes rendering faster. A 60-second video takes roughly 5-30 minutes
-  to render in full quality, depending on the computer.
-- Internet for the free voice (or use the offline Kokoro voice).
-
-## For the curious: doing it by hand
-
-Claude runs these for you, but you can too:
-
+```sh
+python setup_check.py
+python setup_check.py --init
+python setup_check.py --fix
+python make_video.py cast
+python make_video.py demo
+python make_video.py new my_video --script scripts/my_video.txt
+# Stage plan.json using bounce/STORY_PIPELINE.md, then:
+python make_video.py voice my_video --target 45
+python make_video.py check my_video
+python make_video.py preview my_video
+python make_video.py final my_video
 ```
-python setup_check.py --fix                         install / check everything
-python make_video.py demo                           test video -> bounce/clips/demo/out.mp4
-python make_video.py new my_video --text "In this town, ..."
-# write bounce/clips/my_video/plan.json  (format: top of bounce/tools/plan_story.py; example: examples/demo)
-python make_video.py voice my_video --target 30     narration + word timings
-python make_video.py check my_video                 fix every problem it lists
-python make_video.py preview my_video               quick look
-python make_video.py final my_video                 full quality
-```
-
-How it works: `plan.json` says, for each sentence, where it happens, who stands where and what they do on which
-word. The engine animates it with spring physics, picks camera shots, adds extras, footsteps and effects, and
-Blender renders it. Details: [bounce/STORY_PIPELINE.md](bounce/STORY_PIPELINE.md).
-
-## Problems?
-
-Tell Claude what happened (*"it says Blender was not found"*). The `setup` skill knows the usual fixes. Or run
-`python setup_check.py` and read the `[MISSING]` lines.
 
 ## License
 
-The code and docs are MIT licensed (see [LICENSE](LICENSE)): use them, change them, make money with your videos.
-Included third-party assets keep their own terms: Roblox avatar items and models belong to Roblox and their
-creators (bundled so the tool works out of the box; use them under Roblox's terms); sound effects are from Kenney
-(CC0) and BigSoundBank (free, don't resell the raw sounds), see `assets/sfx/LICENSES.md`; ground textures are
-ambientCG (CC0); fonts Fredoka and Montserrat are SIL Open Font License. Not affiliated with Roblox.
+The code and documentation are MIT licensed; retain [LICENSE](LICENSE) and original attribution. Third-party assets retain their respective terms; review rights before redistribution. See [sound licenses](assets/sfx/LICENSES.md), [texture licenses](assets/textures/LICENSES.md) and the bundled font licenses.
